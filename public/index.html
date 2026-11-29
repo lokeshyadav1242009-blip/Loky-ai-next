@@ -875,5 +875,21 @@
     Allow AI Chat Review
   </button>
 </dialog>  
+    <script>
+document.getElementById('aiPrivacyContinue')?.addEventListener('click', async () => {
+  try {
+    const response = await fetch('/api/ai-chat-review-consent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin'
+    });
+
+    if (!response.ok) throw new Error('Consent save failed');
+    document.getElementById('aiPrivacyDialog')?.close();
+  } catch (error) {
+    alert('Permission save nahi hui. Please try again.');
+  }
+});
+</script>
   </body>
 </html>
