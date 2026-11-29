@@ -49,6 +49,14 @@ async function saveAiChatTurn({ userId, conversationId, messages, reply }) {
       headers: { ...headers, ...options.headers },
     });
   }
+    const consentCheck = await dbRequest(
+    `ai_chat_review_consents?select=user_id&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null&limit=1`,
+  );
+
+  if (!consentCheck.ok) return;
+
+  const activeConsent = await consentCheck.json();
+  if (!Array.isArray(activeConsent) || activeConsent.length === 0) return;
 
   const lastUser = [...messages].reverse().find((m) => m.role === 'user');
   if (!lastUser) return;
