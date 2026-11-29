@@ -29,6 +29,96 @@ import { createMemoryRouter, bearerToken } from './memory-routes.js';
 import { memoryBlockForRequest } from './memory.js';
 import { scheduleMemoryExtraction } from './memory-extract.js';
 
+
+const AI_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+async function saveAiChatTurn({ userId, conversationId, messages, reply }) {
+  if (!userId || !AI_UUID_RE.test(String(conversationId || ''))) return;
+  if (!config.supabase?.configured || !config.serviceRole?.configured) return;
+
+  const baseUrl = config.supabase.url.replace(/\/+$/, '');
+  const headers = {
+    apikey: config.serviceRole.key,
+    Authorization: `Bearer ${config.serviceRole.key}`,
+    'Content-Type': 'application/json',
+  };
+
+  async function dbRequest(path, options = {}) {
+    return fetch(`${baseUrl}/rest/v1/${path}`, {
+      ...options,
+      headers: { ...headers, ...options.headers },
+    });
+  }
+
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  if (!lastUser) return;
+
+  const userContent = String(lastUser.content ?? '').trim();
+  if (!userContent || !reply.trim()) return;
+
+  const conversationPath =
+    `ai_chat_conversations?select=id,user_id` +
+    `&id=eq.${encodeURIComponent(conversationId)}&limit=1`;
+
+  const lookup = await dbRequest(conversationPath);
+  if (!lookup.ok) throw new Error('AI conversation lookup failed.');
+
+  const existing = (await lookup.json())[0];
+
+  if (existing && existing.user_id !== userId) {
+    throw new Error('AI conversation ownership check failed.');
+  }
+
+  if (!existing) {
+    const created = await dbRequest('ai_chat_conversations', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify([{
+        id: conversationId,
+        user_id: userId,
+        title: userContent.slice(0, 70) || 'New Chat',
+      }]),
+    });
+
+    if (!created.ok) throw new Error('AI conversation creation failed.');
+  }
+
+  const requestId = globalThis.crypto.randomUUID();
+
+  const saved = await dbRequest('ai_chat_messages', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify([
+      {
+        conversation_id: conversationId,
+        request_id: requestId,
+        role: 'user',
+        content: userContent,
+      },
+      {
+        conversation_id: conversationId,
+        request_id: requestId,
+        role: 'assistant',
+        content: reply,
+      },
+    ]),
+  });
+
+  if (!saved.ok) throw new Error('AI messages could not be saved.');
+
+  const updated = await dbRequest(
+    `ai_chat_conversations?id=eq.${encodeURIComponent(conversationId)}`,
+    {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ updated_at: new Date().toISOString() }),
+    },
+  );
+
+  if (!updated.ok) throw new Error('AI conversation timestamp update failed.');
+}
+
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(__dirname, '..', 'public');
 
