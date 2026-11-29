@@ -2131,13 +2131,26 @@ const adminUI = initAdminUI();
    fell through to the assistant. Calling syncAdmin() avoids that gap, and
    avoids re-entering the gate (whose own listener re-runs checkSession on a
    signed-in event). */
-function showAiPrivacyNotice() {
-  const dialog = document.getElementById("aiPrivacyDialog");
-  if (dialog && !dialog.open) {
-    dialog.showModal();
+async function showAiPrivacyNotice() {
+  const token = await currentAccessToken();
+  if (!token) return;
+
+  try {
+    const response = await fetch('/api/ai-chat-review-consent-status', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!response.ok) return;
+
+    const data = await response.json();
+
+    if (!data.consented) {
+      document.getElementById("aiPrivacyDialog")?.showModal();
+    }
+  } catch (error) {
+    console.warn('Could not check AI review consent:', error);
   }
 }
-
 document.getElementById("aiPrivacyContinue")?.addEventListener("click", async () => {
   const button = document.getElementById("aiPrivacyContinue");
   button.disabled = true;
