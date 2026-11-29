@@ -846,5 +846,34 @@
     </template>
 
     <script type="module" src="/app.js?v=20261128a"></script>
+<dialog id="aiPrivacyDialog"
+  style="width:min(92%,480px);border:1px solid #444;
+  border-radius:16px;padding:24px;background:#151a19;color:white;
+  font-family:inherit;">
+  <h2 style="margin-top:0">LOKY AI — Chat Privacy Notice</h2>
+
+  <p>
+    Your AI conversations are currently stored in your browser's
+    local storage. They are not currently available for Super Admin
+    transcript review.
+  </p>
+
+  <p>
+    In the future, we may introduce secure server-side AI chat storage
+    and authorized Super Admin review. Before either feature becomes
+    active, we will show an updated notice and ask for your confirmation.
+  </p>
+
+  <p>
+    Friends and LOKY Connect messages are separate and are not covered
+    by this AI chat notice.
+  </p>
+
+  <button id="aiPrivacyContinue"
+    style="width:100%;padding:12px;border:0;border-radius:9px;
+    background:#10b981;color:#07130f;font-weight:700;cursor:pointer;">
+    I Understand
+  </button>
+</dialog>  
   </body>
 </html>
