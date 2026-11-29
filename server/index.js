@@ -291,6 +291,39 @@ app.post('/api/ai-chat-review-consent', requireAuth, async (req, res) => {
   }
 });
 
+app.get('/api/ai-chat-review-consent-status', requireAuth, async (req, res) => {
+  try {
+    if (!req.authUser?.id) {
+      return res.status(401).json({ error: 'Sign in required.' });
+    }
+
+    if (!config.supabase?.configured || !config.serviceRole?.configured) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+
+    const key = config.serviceRole.key;
+    const response = await fetch(
+      `${config.supabase.url}/rest/v1/ai_chat_review_consents?select=user_id&user_id=eq.${encodeURIComponent(req.authUser.id)}&revoked_at=is.null&limit=1`,
+      {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      return res.status(502).json({ error: 'Consent check failed.' });
+    }
+
+    const rows = await response.json();
+    res.json({
+      consented: Array.isArray(rows) && rows.length > 0,
+    });
+  } catch {
+    res.status(500).json({ error: 'Consent status unavailable.' });
+  }
+});
 app.post('/api/ai-chat-review-revoke', requireAuth, async (req, res) => {
   try {
     if (!req.authUser?.id) {
