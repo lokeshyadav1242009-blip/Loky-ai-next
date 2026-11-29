@@ -422,6 +422,130 @@ async function reviewConversation(report) {
     setNotice(describeAdminError(error), 'error');
   }
 }
+/* -------------------------- AI chat viewer ------------------------------- */
+async function loadUserAiChats(user) {
+  state.aiUser = user;
+  state.aiConversations = [];
+  try {
+    state.aiConversations = await api(
+      `/users/${encodeURIComponent(user.id)}/ai-conversations`
+    );
+    renderUserAiChats();
+  } catch (error) {
+    if (el.body) el.body.replaceChildren(emptyState(describeAdminError(error)));
+  }
+}
+
+function renderUserAiChats() {
+  if (!el.body) return;
+  el.body.replaceChildren();
+
+  el.body.append(
+    adminButton('← Back to users', 'primary', () => renderUsers())
+  );
+
+  const heading = document.createElement('h3');
+  heading.textContent = `AI Chats — ${state.aiUser?.username ? '@' + state.aiUser.username : 'User'}`;
+  el.body.append(heading);
+
+  const note = document.createElement('p');
+  note.className = 'admin-hint';
+  note.textContent = 'AI conversations only. Opening a transcript requires a documented reason and is recorded in the audit log.';
+  el.body.append(note);
+
+  if (!state.aiConversations.length) {
+    el.body.append(emptyState('No AI conversations found for this user.'));
+    return;
+  }
+
+  const list = document.createElement('ul');
+  list.className = 'admin-list';
+
+  for (const conversation of state.aiConversations) {
+    const li = document.createElement('li');
+    li.className = 'admin-row';
+
+    const main = document.createElement('div');
+    main.className = 'admin-row__main';
+
+    const title = document.createElement('span');
+    title.className = 'admin-row__title';
+    title.textContent = conversation.title || 'New Chat';
+
+    const meta = document.createElement('span');
+    meta.className = 'admin-row__meta';
+    meta.textContent = `Updated ${fmtDate(conversation.updated_at)}`;
+
+    main.append(title, meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'admin-row__actions';
+    actions.append(
+      adminButton('Open Transcript', 'primary', () => openAiConversation(conversation))
+    );
+
+    li.append(main, actions);
+    list.append(li);
+  }
+
+  el.body.append(list);
+}
+
+async function openAiConversation(conversation) {
+  const reason = await askReason(
+    'Legitimate reason for reviewing this AI conversation. This access is permanently audited:',
+    { min: 10, confirmLabel: 'Open transcript' }
+  );
+  if (!reason) return;
+
+  try {
+    const data = await api(
+      `/ai-conversations/${encodeURIComponent(conversation.id)}/messages?reason=${encodeURIComponent(reason)}`
+    );
+    renderAiTranscript(data);
+    setNotice('AI transcript opened. Access was recorded in the audit log.', 'ok');
+  } catch (error) {
+    setNotice(describeAdminError(error), 'error');
+  }
+}
+
+function renderAiTranscript(data) {
+  if (!el.body) return;
+  el.body.replaceChildren();
+
+  el.body.append(
+    adminButton('← Back to AI Chats', 'primary', () => renderUserAiChats())
+  );
+
+  const heading = document.createElement('h3');
+  heading.textContent = data.conversation?.title || 'AI Conversation';
+  el.body.append(heading);
+
+  const list = document.createElement('ul');
+  list.className = 'admin-mod__messages';
+
+  for (const message of data.messages || []) {
+    const li = document.createElement('li');
+    li.className = 'admin-mod__msg';
+
+    const meta = document.createElement('span');
+    meta.className = 'admin-mod__meta';
+    meta.textContent = `${message.role === 'assistant' ? 'LOKY AI' : 'User'} · ${fmtDate(message.created_at)}`;
+
+    const content = document.createElement('span');
+    content.className = 'admin-mod__body';
+    content.textContent = message.content || '';
+
+    li.append(meta, content);
+    list.append(li);
+  }
+
+  if (!list.children.length) {
+    el.body.append(emptyState('This conversation has no saved messages.'));
+  } else {
+    el.body.append(list);
+  }
+}
 
 function renderModeration(data) {
   if (!el.body) return;
