@@ -328,6 +328,104 @@ export function createAdminRouter(deps = {}) {
       return null;
     }
   }
+  
+  // --- Super Admin AI chat viewer -----------------------------------------
+
+  // List AI conversations belonging to one registered user.
+  router.get('/users/:id/ai-conversations', asyncHandler(async (req, res) => {
+    const userId = String(req.params.id || '');
+    if (!isUuid(userId)) {
+      throw fail(400, 'invalid_user_id', 'Invalid user id.');
+    }
+
+    requireServiceRole();
+
+    const { ok, json } = await serviceFetch(
+      `/rest/v1/ai_chat_conversations?select=id,title,created_at,updated_at&user_id=eq.${encodeURIComponent(userId)}&order=updated_at.desc&limit=200`,
+    );
+
+    if (!ok) {
+      throw fail(502, 'ai_conversations_failed', 'Could not load AI conversations.');
+    }
+
+    res.json({
+      ok: true,
+      data: Array.isArray(json) ? json : [],
+    });
+  }));
+
+  // Return transcript only after a documented reason is supplied and
+  // the audit entry has been successfully written.
+  router.get('/ai-conversations/:id/messages', asyncHandler(async (req, res) => {
+    const conversationId = String(req.params.id || '');
+    if (!isUuid(conversationId)) {
+      throw fail(400, 'invalid_conversation_id', 'Invalid AI conversation id.');
+    }
+
+    const reason = String(req.query.reason || '').trim();
+    if (reason.length < 10) {
+      throw fail(400, 'reason_required', 'A documented reason (10+ characters) is required.');
+    }
+
+    requireServiceRole();
+
+    // First verify that this AI conversation exists and identify its owner.
+    const conversationResult = await serviceFetch(
+      `/rest/v1/ai_chat_conversations?select=id,user_id,title& id=eq.${encodeURIComponent(conversationId)}&limit=1`
+        .replace('& id=', '&id='),
+    );
+
+    if (!conversationResult.ok) {
+      throw fail(502, 'ai_conversation_lookup_failed', 'Could not verify the AI conversation.');
+    }
+
+    const conversation = Array.isArray(conversationResult.json)
+      ? conversationResult.json[0]
+      : null;
+
+    if (!conversation) {
+      throw fail(404, 'conversation_not_found', 'AI conversation not found.');
+    }
+
+    // Audit must succeed before any transcript content is returned.
+    const audit = await serviceFetch('/rest/v1/admin_audit_log', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: [{
+        admin_id: req.admin.id,
+        action: 'ai_chat.review',
+        target_type: 'ai_chat_conversation',
+        target_id: conversation.id,
+        reason: reason.slice(0, 500),
+        details: { user_id: conversation.user_id },
+      }],
+    });
+
+    if (!audit.ok) {
+      throw fail(502, 'ai_chat_audit_failed', 'Transcript was not opened because the audit entry could not be saved.');
+    }
+
+    const messagesResult = await serviceFetch(
+      `/rest/v1/ai_chat_messages?select=id,role,content,created_at&conversation_id=eq.${encodeURIComponent(conversationId)}&order=created_at.asc&limit=5000`,
+    );
+
+    if (!messagesResult.ok) {
+      throw fail(502, 'ai_messages_failed', 'Could not load the AI transcript.');
+    }
+
+    res.json({
+      ok: true,
+      data: {
+        conversation: {
+          id: conversation.id,
+          userId: conversation.user_id,
+          title: conversation.title,
+        },
+        messages: Array.isArray(messagesResult.json) ? messagesResult.json : [],
+      },
+    });
+  }));
+
 
   async function probeSupabase() {
     if (!supabase.configured) return { configured: false, reachable: false, status: 0, ms: 0 };
