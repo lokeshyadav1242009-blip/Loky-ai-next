@@ -2209,7 +2209,6 @@ initAuthGate({
   onUnlocked: () => {
     setSection('assistant');
     showAiPrivacyNotice();
-    console.log('PRIVACY NOTICE CHECK TRIGGERED');
     adminUI?.syncAdmin?.({ signedIn: true }).catch(() => {});
   },
   onLocked: () => {
