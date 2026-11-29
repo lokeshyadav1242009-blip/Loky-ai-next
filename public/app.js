@@ -2154,11 +2154,38 @@ document.getElementById("aiPrivacyContinue")?.addEventListener("click", async ()
         Authorization: `Bearer ${token}`,
       },
     });
+    
 
     if (!response.ok) throw new Error('Permission could not be saved.');
 
     document.getElementById("aiPrivacyDialog")?.close();
     alert('AI Chat Review permission saved.');
+  } catch (error) {
+    alert(error.message || 'Something went wrong.');
+  } finally {
+    button.disabled = false;
+  }
+});
+document.getElementById("aiPrivacyRevoke")?.addEventListener("click", async () => {
+  const button = document.getElementById("aiPrivacyRevoke");
+  button.disabled = true;
+
+  try {
+    const token = await currentAccessToken();
+
+    if (!token) throw new Error('Please sign in first.');
+
+    const response = await fetch('/api/ai-chat-review-revoke', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) throw new Error('Permission could not be revoked.');
+
+    alert('AI Chat Review permission revoked.');
+    document.getElementById("aiPrivacyDialog")?.close();
   } catch (error) {
     alert(error.message || 'Something went wrong.');
   } finally {
