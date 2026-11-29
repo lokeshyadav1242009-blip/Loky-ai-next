@@ -2138,8 +2138,32 @@ function showAiPrivacyNotice() {
   }
 }
 
-document.getElementById("aiPrivacyContinue")?.addEventListener("click", () => {
-  document.getElementById("aiPrivacyDialog")?.close();
+document.getElementById("aiPrivacyContinue")?.addEventListener("click", async () => {
+  const button = document.getElementById("aiPrivacyContinue");
+  button.disabled = true;
+
+  try {
+    const token = await currentAccessToken();
+
+    if (!token) throw new Error('Please sign in first.');
+
+    const response = await fetch('/api/ai-chat-review-consent', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) throw new Error('Permission could not be saved.');
+
+    document.getElementById("aiPrivacyDialog")?.close();
+    alert('AI Chat Review permission saved.');
+  } catch (error) {
+    alert(error.message || 'Something went wrong.');
+  } finally {
+    button.disabled = false;
+  }
 });
 initAuthGate({
   onUnlocked: () => {
