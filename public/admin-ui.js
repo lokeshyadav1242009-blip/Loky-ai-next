@@ -256,6 +256,9 @@ function renderUsers() {
 
     const actions = document.createElement('div');
     actions.className = 'admin-row__actions';
+    actions.append(
+  adminButton('View AI Chats', 'primary', () => loadUserAiChats(user))
+);
 
     if (!user.is_admin) {
       if (user.status === 'active') {
