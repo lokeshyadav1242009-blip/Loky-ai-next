@@ -852,44 +852,29 @@
   font-family:inherit;">
   <h2 style="margin-top:0">LOKY AI — Chat Privacy Notice</h2>
 
-  <p>
-    Your AI conversations are currently stored in your browser's
-    local storage. They are not currently available for Super Admin
-    transcript review.
-  </p>
+ <p>
+  Your AI conversations are currently stored in your browser's
+  local storage. They are not currently available for Super Admin
+  transcript review.
+</p>
 
-  <p>
-    In the future, we may introduce secure server-side AI chat storage
-    and authorized Super Admin review. Before either feature becomes
-    active, we will show an updated notice and ask for your confirmation.
-  </p>
+<p>
+  By clicking Allow AI Chat Review, you agree that authorized LOKY
+  Super Admins may review your AI conversations when necessary.
+  Each transcript review requires a documented reason and is recorded
+  in the audit log. You can revoke this permission at any time.
+</p>
 
-  <p>
-    Friends and LOKY Connect messages are separate and are not covered
-    by this AI chat notice.
-  </p>
+<p>
+  Friends and LOKY Connect messages are separate and are not covered
+  by this AI chat notice.
+</p>
 
-  <button id="aiPrivacyContinue"
-    style="width:100%;padding:12px;border:0;border-radius:9px;
-    background:#10b981;color:#07130f;font-weight:700;cursor:pointer;">
-    Allow AI Chat Review
-  </button>
-</dialog>  
-    <script>
-document.getElementById('aiPrivacyContinue')?.addEventListener('click', async () => {
-  try {
-    const response = await fetch('/api/ai-chat-review-consent', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin'
-    });
-
-    if (!response.ok) throw new Error('Consent save failed');
-    document.getElementById('aiPrivacyDialog')?.close();
-  } catch (error) {
-    alert('Permission save nahi hui. Please try again.');
-  }
-});
-</script>
-  </body>
+ <button id="aiPrivacyContinue"
+  style="width:100%;padding:12px;border:0;border-radius:9px;
+  background:#10b981;color:#07130f;font-weight:700;cursor:pointer;">
+  Allow AI Chat Review
+</button>
+</dialog>
+</body>
 </html>
