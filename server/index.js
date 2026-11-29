@@ -49,7 +49,7 @@ async function saveAiChatTurn({ userId, conversationId, messages, reply }) {
       headers: { ...headers, ...options.headers },
     });
   }
-    const consentCheck = await dbRequest(
+const consentCheck = await dbRequest(
     `ai_chat_review_consents?select=user_id&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null&limit=1`,
   );
 
