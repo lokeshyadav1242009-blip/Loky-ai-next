@@ -1093,6 +1093,7 @@ function chatRequest(token, messages, signal, summary, history) {
     // so the model can answer questions about chats it cannot otherwise see.
     body: JSON.stringify({
       messages,
+      conversationId: state.activeId,
       ...(summary ? { summary } : {}),
       ...(history && (history.index?.length || history.excerpts?.length) ? { history } : {}),
     }),
