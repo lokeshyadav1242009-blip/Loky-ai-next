@@ -339,7 +339,7 @@ export function createAdminRouter(deps = {}) {
     }
 
     requireServiceRole();
-        const consentResult = await serviceFetch(
+    const consentResult = await serviceFetch(
       `/rest/v1/ai_chat_review_consents?select=user_id,consented_at,revoked_at,policy_version&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null&limit=1`,
     );
 
