@@ -2130,9 +2130,20 @@ const adminUI = initAdminUI();
    fell through to the assistant. Calling syncAdmin() avoids that gap, and
    avoids re-entering the gate (whose own listener re-runs checkSession on a
    signed-in event). */
+function showAiPrivacyNotice() {
+  const dialog = document.getElementById("aiPrivacyDialog");
+  if (dialog && !dialog.open) {
+    dialog.showModal();
+  }
+}
+
+document.getElementById("aiPrivacyContinue")?.addEventListener("click", () => {
+  document.getElementById("aiPrivacyDialog")?.close();
+});
 initAuthGate({
   onUnlocked: () => {
     setSection('assistant');
+    showAiPrivacyNotice();
     adminUI?.syncAdmin?.({ signedIn: true }).catch(() => {});
   },
   onLocked: () => {
