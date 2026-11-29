@@ -409,6 +409,7 @@ app.post('/api/chat', rateLimitMiddleware(limiter), requireAuth, async (req, res
   });
 
   let aborted = false;
+  let streamCompleted = false;
   let replyText = '';
   try {
     for await (const delta of streamChat(config, messages, {
@@ -418,6 +419,7 @@ app.post('/api/chat', rateLimitMiddleware(limiter), requireAuth, async (req, res
       replyText += delta;
       send({ type: 'delta', text: delta });
     }
+    streamCompleted = true;
   } catch (error) {
     if (abortController.signal.aborted) {
       aborted = true;
@@ -439,6 +441,18 @@ app.post('/api/chat', rateLimitMiddleware(limiter), requireAuth, async (req, res
       res.end();
     }
 
+        if (streamCompleted && !aborted && replyText.trim() && req.authUser?.id) {
+      try {
+        await saveAiChatTurn({
+          userId: req.authUser.id,
+          conversationId: req.body?.conversationId,
+          messages,
+          reply: replyText,
+        });
+      } catch (error) {
+        console.warn('[chat] AI chat persistence failed:', error?.message);
+      }
+    }
     // 5. LOKY MEMORY: learn from the finished turn. This runs after the answer
     //    has been flushed, so extraction can never add latency to a reply, and
     //    it is fire-and-forget: a failure is logged inside the pipeline and the
