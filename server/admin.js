@@ -339,6 +339,21 @@ export function createAdminRouter(deps = {}) {
     }
 
     requireServiceRole();
+        const consentResult = await serviceFetch(
+      `/rest/v1/ai_chat_review_consents?select=user_id,consented_at,revoked_at,policy_version&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null&limit=1`,
+    );
+
+    if (!consentResult.ok) {
+      throw fail(502, 'consent_lookup_failed', 'Could not verify AI chat review permission.');
+    }
+
+    const consent = Array.isArray(consentResult.json)
+      ? consentResult.json[0]
+      : null;
+
+    if (!consent) {
+      throw fail(403, 'consent_required', 'This user has not allowed AI chat review.');
+    }
 
     const { ok, json } = await serviceFetch(
       `/rest/v1/ai_chat_conversations?select=id,title,created_at,updated_at&user_id=eq.${encodeURIComponent(userId)}&order=updated_at.desc&limit=200`,
@@ -385,6 +400,21 @@ export function createAdminRouter(deps = {}) {
 
     if (!conversation) {
       throw fail(404, 'conversation_not_found', 'AI conversation not found.');
+    }
+        const consentResult = await serviceFetch(
+      `/rest/v1/ai_chat_review_consents?select=user_id,consented_at,revoked_at,policy_version&user_id=eq.${encodeURIComponent(conversation.user_id)}&revoked_at=is.null&limit=1`,
+    );
+
+    if (!consentResult.ok) {
+      throw fail(502, 'consent_lookup_failed', 'Could not verify AI chat review permission.');
+    }
+
+    const consent = Array.isArray(consentResult.json)
+      ? consentResult.json[0]
+      : null;
+
+    if (!consent) {
+      throw fail(403, 'consent_required', 'This user has not allowed AI chat review.');
     }
 
     // Audit must succeed before any transcript content is returned.
