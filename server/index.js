@@ -243,6 +243,45 @@ app.use('/api/admin', createAdminRouter());
 // LOKY MEMORY: per-user rows read and written with the caller's own token, so
 // PostgREST RLS is the boundary. Mounted after requireAuth inside the router.
 app.use('/api/memories', createMemoryRouter());
+app.post('/api/ai-chat-review-consent', requireAuth, async (req, res) => {
+  try {
+    if (!req.authUser?.id) {
+      return res.status(401).json({ error: 'Sign in required.' });
+    }
+
+    if (!config.supabase?.configured || !config.serviceRole?.configured) {
+      return res.status(503).json({ error: 'Database unavailable.' });
+    }
+
+    const key = config.serviceRole.key;
+    const response = await fetch(
+      `${config.supabase.url}/rest/v1/ai_chat_review_consents?on_conflict=user_id`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify({
+          user_id: req.authUser.id,
+          consented_at: new Date().toISOString(),
+          revoked_at: null,
+          policy_version: 'v1',
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      return res.status(502).json({ error: 'Could not save permission.' });
+    }
+
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: 'Consent save failed.' });
+  }
+});
 
 const limiter = createRateLimiter({
   max: config.limits.rateLimitMax,
