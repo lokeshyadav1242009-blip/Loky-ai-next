@@ -2195,7 +2195,6 @@ document.getElementById("aiPrivacyRevoke")?.addEventListener("click", async () =
 initAuthGate({
   onUnlocked: () => {
     setSection('assistant');
-    showAiPrivacyNotice();
     adminUI?.syncAdmin?.({ signedIn: true }).catch(() => {});
   },
   onLocked: () => {
